@@ -1,7 +1,60 @@
 import { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Link from "@tiptap/extension-link";
+import TextAlign from "@tiptap/extension-text-align";
+import Underline from "@tiptap/extension-underline";
+import { CharacterCount } from "@tiptap/extensions";
+import { useEditorState } from "@tiptap/react";
 
 const socket = io("http://localhost:5000");
+
+function ToolbarButton({ editor, onClick, active, title, children }) {
+	return (
+		<button
+			type="button"
+			className={`toolbar-btn ${active ? "active" : ""}`}
+			title={title}
+			disabled={!editor}
+			onMouseDown={(event) => event.preventDefault()}
+			onClick={onClick}
+		>
+			{children}
+		</button>
+	);
+}
+
+function ConflictPreview({ content }) {
+	const previewEditor = useEditor({
+		extensions: [
+			StarterKit,
+			Underline,
+			Link.configure({
+				openOnClick: false,
+			}),
+			TextAlign.configure({
+				types: ["paragraph", "heading"],
+			})
+		],
+		content: content || "",
+		editable: false,
+	});
+
+	useEffect(() => {
+		if (previewEditor && previewEditor.getHTML() !== content) {
+			previewEditor.commands.setContent(content || "", {
+				emitUpdate: false,
+			});
+		}
+	}, [previewEditor, content]);
+
+	return (
+		<div className="conflict-preview">
+			<EditorContent editor={previewEditor} />
+		</div>
+	);
+}
 
 function App() {
 
@@ -17,6 +70,47 @@ function App() {
 	const activeSaves = useRef({});
 	const pendingSaves = useRef({});
 	const documentVersions = useRef({});
+
+	const editor = useEditor({
+		extensions: [
+			StarterKit,
+			Underline,
+			Link.configure({
+				openOnClick: false
+			}),
+			TextAlign.configure({
+				types: ["paragraph", "heading"]
+			}),
+			CharacterCount
+		],
+		content: "",
+		onUpdate: ({ editor }) => {
+			handleContentChange(editor.getHTML());
+		}
+	});
+
+	const editorState = useEditorState({
+		editor,
+		selector: ({ editor }) => ({
+			wordCount: editor.storage.characterCount.words(),
+			characterCount: editor.storage.characterCount.characters(),
+		}),
+	});
+
+	const wordCount = editorState?.wordCount ?? 0;
+	const characterCount = editorState?.characterCount ?? 0;
+
+	useEffect(() => {
+		if (!editor || !selectedDocument) return;
+
+		const content = documentContents[selectedDocument.id] || "";
+
+		if (editor.getHTML() !== content) {
+			editor.commands.setContent(content, {
+				emitUpdate: false
+			});
+		}
+	}, [editor, selectedDocument, documentContents]);
 
 	useEffect(() => {
 		socket.on("documentChanged", (data) => {
@@ -360,8 +454,9 @@ function App() {
 
 
 
-	function handleContentChange(event) {
-		const newContent = event.target.value;
+	function handleContentChange(newContent) {
+		if (!selectedDocument) return;
+
 		const documentId = selectedDocument.id;
 
 		latestEdits.current[documentId] = newContent;
@@ -483,6 +578,25 @@ function App() {
 		}
 	}
 
+	function handleSetLink() {
+		if (!editor) return;
+
+		const previousUrl = editor.getAttributes("link").href || "";
+
+		const url = window.prompt("Enter the URL:", previousUrl);
+
+		if (url === null) return;
+
+		if (url.trim() === "") {
+			editor.chain().focus().extendMarkRange("link").unsetLink().run();
+			return;
+		}
+
+		editor.chain().focus().extendMarkRange("link").setLink({
+			href: url.trim()
+		}).run();
+	}
+
 	return (
 		<div className="app">
 			<header className="header">
@@ -510,8 +624,9 @@ function App() {
 										socket.emit("joinDocument", document.id);
 									}}
 									className="doc-btn"
+									title={document.title}
 								>
-									{document.title}
+									<span className="doc-btn-title">{document.title}</span>
 								</button>
 							</li>
 						))}
@@ -564,16 +679,12 @@ function App() {
 									<div className="conflict-versions">
 										<div>
 											<h4>Your unsaved draft</h4>
-											<pre>
-												{conflicts[selectedDocument.id].localContent}
-											</pre>
+											<ConflictPreview content={conflicts[selectedDocument.id].localContent} />
 										</div>
 
 										<div>
 											<h4>Latest saved version</h4>
-											<pre>
-												{conflicts[selectedDocument.id].latestContent}
-											</pre>
+											<ConflictPreview content={conflicts[selectedDocument.id].latestContent} />
 										</div>
 									</div>
 									<div className="conflict-actions">
@@ -593,16 +704,156 @@ function App() {
 									</div>
 								</div>
 							)}
+							<div className="toolbar">
+								<ToolbarButton
+									editor={editor}
+									title="Paragraph"
+									onClick={() => editor.chain().focus().setParagraph().run()}
+								>
+									P
+								</ToolbarButton>
 
+								<ToolbarButton
+									editor={editor}
+									title="Heading 1"
+									active={editor?.isActive("heading", { level: 1 })}
+									onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+								>
+									H1
+								</ToolbarButton>
 
-							<textarea
-								value={documentContents[selectedDocument.id] || ""}
-								onChange={handleContentChange}
-								placeholder="Start writing..."
-								rows={10}
-								cols={60}
-								className="text-area"
+								<ToolbarButton
+									editor={editor}
+									title="Heading 2"
+									active={editor?.isActive("heading", { level: 2 })}
+									onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+								>
+									H2
+								</ToolbarButton>
+
+								<span className="toolbar-divider" />
+
+								<ToolbarButton
+									editor={editor}
+									title="Bold"
+									active={editor?.isActive("bold")}
+									onClick={() => editor.chain().focus().toggleBold().run()}
+								>
+									B
+								</ToolbarButton>
+
+								<ToolbarButton
+									editor={editor}
+									title="Italic"
+									active={editor?.isActive("italic")}
+									onClick={() => editor.chain().focus().toggleItalic().run()}
+								>
+									I
+								</ToolbarButton>
+
+								<ToolbarButton
+									editor={editor}
+									title="Underline"
+									active={editor?.isActive("underline")}
+									onClick={() => editor.chain().focus().toggleUnderline().run()}
+								>
+									U
+								</ToolbarButton>
+
+								<ToolbarButton
+									editor={editor}
+									title="Strikethrough"
+									active={editor?.isActive("strike")}
+									onClick={() => editor.chain().focus().toggleStrike().run()}
+								>
+									S
+								</ToolbarButton>
+
+								<ToolbarButton
+									editor={editor}
+									title="Insert / Edit Link"
+									active={editor?.isActive("link")}
+									onClick={handleSetLink}
+								>
+									+ Add Link
+								</ToolbarButton>
+
+								<span className="toolbar-divider" />
+
+								<ToolbarButton
+									editor={editor}
+									title="Bullet List"
+									active={editor?.isActive("bulletList")}
+									onClick={() => editor.chain().focus().toggleBulletList().run()}
+								>
+									• List
+								</ToolbarButton>
+
+								<ToolbarButton
+									editor={editor}
+									title="Numbered List"
+									active={editor?.isActive("orderedList")}
+									onClick={() => editor.chain().focus().toggleOrderedList().run()}
+								>
+									1. List
+								</ToolbarButton>
+
+								<span className="toolbar-divider" />
+
+								<ToolbarButton
+									editor={editor}
+									title="Align Left"
+									active={editor?.isActive({ textAlign: "left" })}
+									onClick={() => editor.chain().focus().setTextAlign("left").run()}
+								>
+									≡
+								</ToolbarButton>
+
+								<ToolbarButton
+									editor={editor}
+									title="Align Center"
+									active={editor?.isActive({ textAlign: "center" })}
+									onClick={() => editor.chain().focus().setTextAlign("center").run()}
+								>
+									☰
+								</ToolbarButton>
+
+								<ToolbarButton
+									editor={editor}
+									title="Align Right"
+									active={editor?.isActive({ textAlign: "right" })}
+									onClick={() => editor.chain().focus().setTextAlign("right").run()}
+								>
+									≡
+								</ToolbarButton>
+
+								<span className="toolbar-divider" />
+
+								<ToolbarButton
+									editor={editor}
+									title="Undo"
+									onClick={() => editor.chain().focus().undo().run()}
+								>
+									↶
+								</ToolbarButton>
+
+								<ToolbarButton
+									editor={editor}
+									title="Redo"
+									onClick={() => editor.chain().focus().redo().run()}
+								>
+									↷
+								</ToolbarButton>
+							</div>
+
+							<EditorContent
+								editor={editor}
+								className="editor-content"
 							/>
+							<div className="document-stats">
+								<span>{wordCount} words</span>
+								<span>{characterCount} characters</span>
+							</div>
 						</>
 					) : (
 						<div className="empty-workspace">

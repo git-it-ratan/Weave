@@ -1,5 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=League+Gothic&family=Syne:wght@400;500;600;700;800&display=swap');
 
+::-webkit-scrollbar {
+  display: none;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -21,9 +25,17 @@ body {
 
 
 
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 header {
   width: 100%;
   height: 100px;
+  flex-shrink: 0;
   padding-left: 20px;
   border-bottom: 1px solid var(--font-color);
   display: flex;
@@ -38,19 +50,24 @@ header {
 
 .workspace {
   width: 100%;
-  height: calc(100vh - 100px);
+  flex: 1;
+  min-height: 0;
   display: flex;
+  overflow: hidden;
 }
 
 .workspace aside {
   height: 100%;
   width: 15%;
+  flex-shrink: 0;
   padding: 30px 0;
   border-right: 1px solid var(--font-color);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 30px;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 aside .new-doc-btn {
@@ -74,9 +91,15 @@ aside .new-doc-btn {
 
 }
 
+.docs-list li {
+  width: 100%;
+  min-width: 0;
+}
+
 .docs-list li button {
   height: 30px;
   width: 100%;
+  min-width: 0;
   background-color: var(--bg-color);
   border: none;
   border-bottom: 1px solid var(--font-color);
@@ -85,11 +108,23 @@ aside .new-doc-btn {
   display: flex;
   align-items: center;
   padding: 0 20px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.docs-list li button .doc-btn-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .workspace main {
   width: 85%;
-  padding: 25px;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 25px 25px 0 25px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -152,6 +187,7 @@ textarea:focus {
 
 .empty-workspace {
   height: 100%;
+  padding-bottom: 25px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -244,8 +280,261 @@ textarea:focus {
   color: #171717;
 }
 
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #B8AC9A;
+  background: #E8DECF;
+  flex-shrink: 0;
+}
+
+.toolbar-btn {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--font-color);
+  font-family: "Syne", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.toolbar-btn:hover:not(:disabled) {
+  background: #D8CDBD;
+  border-color: #B8AC9A;
+}
+
+.toolbar-btn.active {
+  background: var(--color);
+  border-color: #829C87;
+}
+
+.toolbar-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 23px;
+  background: #B8AC9A;
+  margin: 0 5px;
+  flex-shrink: 0;
+}
+
+.toolbar-btn:focus-visible {
+  outline: 2px solid #426D50;
+  outline-offset: 2px;
+}
+
+
+.editor-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.editor-content .tiptap {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  padding: 28px 32px;
+  border: 1px solid #B8AC9A;
+  outline: none;
+  background: #E8DECF;
+  font-family: "Syne", sans-serif;
+  font-size: 16px;
+  line-height: 1.85;
+  color: var(--font-color);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.editor-content .tiptap:focus {
+  border-color: #829C87;
+}
+
+.editor-content .tiptap p {
+  margin: 0 0 14px;
+}
+
+.editor-content .tiptap h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.3;
+  margin: 24px 0 14px;
+}
+
+.editor-content .tiptap h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 20px 0 12px;
+}
+
+.editor-content .tiptap ul,
+.editor-content .tiptap ol {
+  padding-left: 28px;
+  margin: 12px 0 18px;
+}
+
+.editor-content .tiptap li {
+  padding-left: 5px;
+  margin-bottom: 5px;
+}
+
+.editor-content .tiptap a {
+  color: #426D50;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.editor-content .tiptap a:hover {
+  color: #24452F;
+}
+
+.editor-content .tiptap ::selection {
+  background: #A2C5AC;
+  color: #000;
+}
+
+.conflict-preview {
+  box-sizing: border-box;
+  min-height: 100px;
+  max-height: 200px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border: 1px solid #B8AC9A;
+  background: #EDE3D3;
+}
+
+.conflict-preview .tiptap {
+  outline: none;
+  font-family: "Syne", sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.conflict-preview .tiptap>*:first-child {
+  margin-top: 0;
+}
+
+.editor-content .tiptap a {
+  color: #426D50;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.editor-content .tiptap a:hover {
+  color: #24452F;
+}
+
+.document-stats {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 22px;
+  flex-shrink: 0;
+  width: 100%;
+  padding: 10px 4px 14px;
+  margin-top: 0;
+  border-top: 1px solid #D2C7B7;
+  background: var(--bg-color);
+  font-family: "Syne", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: #777064;
+}
+
+.document-stats span {
+  white-space: nowrap;
+}
+
+
+@media (max-width: 900px) {
+  .workspace main {
+    padding: 20px 18px 0;
+  }
+
+  .toolbar {
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .toolbar-btn {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 7px;
+  }
+
+  .editor-content .tiptap {
+    padding: 22px;
+  }
+}
+
 @media (max-width: 650px) {
   .conflict-versions {
     grid-template-columns: 1fr;
+  }
+
+  .workspace aside {
+    width: 25%;
+  }
+
+  .workspace main {
+    width: 75%;
+    padding: 15px 12px 0;
+    gap: 14px;
+  }
+
+  .doc-bar .name-and-status {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .doc-name {
+    width: 150px;
+    font-size: 20px;
+  }
+
+  .toolbar {
+    gap: 3px;
+    padding: 6px;
+  }
+
+  .toolbar-btn {
+    min-width: 30px;
+    min-height: 30px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+
+  .toolbar-divider {
+    margin: 0 2px;
+  }
+
+  .editor-content .tiptap {
+    padding: 16px;
+    font-size: 14px;
+  }
+
+  .document-stats {
+    gap: 12px;
+    font-size: 10px;
   }
 }
