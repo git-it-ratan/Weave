@@ -10,7 +10,12 @@ const PORT = process.env.PORT || 5000;
 
 const http = require("http");
 
-app.use(cors());
+app.use(cors({
+    origin: [
+        "http://localhost:5173",
+        "https://YOUR-VERCEL-URL.vercel.app"
+    ]
+}));
 app.use(express.json());
 
 const pool = new Pool({
@@ -172,7 +177,10 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
     cors: {
-        origin: "http://localhost:5173"
+        origin: [
+            "http://localhost:5173",
+            "https://YOUR-VERCEL-URL.vercel.app"
+        ]
     }
 });
 
