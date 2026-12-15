@@ -26,6 +26,14 @@ function ToolbarButton({ editor, onClick, active, title, children }) {
 	);
 }
 
+function TrashIcon({ size = 20 }) {
+	return (
+		<svg xmlns="http://www.w3.org/2000/svg" height={size} width={size * 0.875} viewBox="0 0 448 512" aria-hidden="true">
+			<path fill="rgb(224, 6, 6)" d="M136.7 5.9L128 32 32 32C14.3 32 0 46.3 0 64S14.3 96 32 96l384 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-96 0-8.7-26.1C306.9-7.2 294.7-16 280.9-16L167.1-16c-13.8 0-26 8.8-30.4 21.9zM416 144L32 144 53.1 467.1C54.7 492.4 75.7 512 101 512L347 512c25.3 0 46.3-19.6 47.9-44.9L416 144z" />
+		</svg>
+	);
+}
+
 function ConflictPreview({ content }) {
 	const previewEditor = useEditor({
 		extensions: [
@@ -64,6 +72,7 @@ function App() {
 	const [documentContents, setDocumentContents] = useState({});
 	const [saveStatuses, setSaveStatuses] = useState({});
 	const [conflicts, setConflicts] = useState({});
+	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
 	const saveTimeout = useRef({});
 	const titleTimeout = useRef({});
@@ -182,6 +191,19 @@ function App() {
 			});
 	}, []);
 
+
+	useEffect(() => {
+		if (!isMobileMenuOpen) return;
+
+		function handleKeyDown(event) {
+			if (event.key === "Escape") {
+				setIsMobileMenuOpen(false);
+			}
+		}
+
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [isMobileMenuOpen]);
 
 	useEffect(() => {
 		return () => {
@@ -541,6 +563,7 @@ function App() {
 				[newDocument.id]: newDocument.content
 			});
 			setSelectedDocument(newDocument);
+			setIsMobileMenuOpen(false);
 		} catch (error) {
 			console.error("Failed to create document:", error);
 		}
@@ -567,6 +590,7 @@ function App() {
 			);
 
 			setSelectedDocument(null);
+			setIsMobileMenuOpen(false);
 
 			setSaveStatuses((currentStatuses) => {
 				const updatedStatuses = { ...currentStatuses };
@@ -577,6 +601,18 @@ function App() {
 		} catch (error) {
 			console.error("Failed to delete document", error);
 		}
+	}
+
+	function handleSelectDocument(document) {
+		setSelectedDocument(document);
+
+		localStorage.setItem(
+			"selectedDocumentId",
+			String(document.id)
+		);
+
+		socket.emit("joinDocument", document.id);
+		setIsMobileMenuOpen(false);
 	}
 
 	function handleSetLink() {
@@ -598,11 +634,90 @@ function App() {
 		}).run();
 	}
 
+	const activeStatus = selectedDocument
+		? saveStatuses[selectedDocument.id] || "Saved"
+		: null;
+
 	return (
 		<div className="app">
 			<header className="header">
 				<h1 className="title">Weave</h1>
+
+				<div className="mobile-header-controls">
+					{selectedDocument ? (
+						<input
+							type="text"
+							value={selectedDocument.title}
+							onChange={handleTitleChange}
+							className="mobile-doc-title-input"
+							aria-label="Document title"
+						/>
+					) : (
+						<button
+							type="button"
+							className="mobile-doc-title-placeholder"
+							onClick={() => setIsMobileMenuOpen((open) => !open)}
+						>
+							Select document
+						</button>
+					)}
+
+					<button
+						type="button"
+						className="mobile-menu-btn"
+						aria-label={isMobileMenuOpen ? "Close documents menu" : "Open documents menu"}
+						aria-expanded={isMobileMenuOpen}
+						onClick={() => setIsMobileMenuOpen((open) => !open)}
+					>
+						{isMobileMenuOpen ? (
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path d="M3 3L13 13M13 3L3 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+							</svg>
+						) : (
+							<svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true">
+								<path d="M4 2.5V13.5M7.5 2.5L10.5 13.5M14 2.5V13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+							</svg>
+						)}
+					</button>
+
+					{isMobileMenuOpen && (
+						<div className="mobile-dropdown" role="menu">
+							<button
+								type="button"
+								onClick={handleNewDocument}
+								className="mobile-new-doc-btn"
+							>
+								+ New Document
+							</button>
+
+							<ul className="mobile-docs-list">
+								{documents.map((document) => (
+									<li key={document.id}>
+										<button
+											type="button"
+											onClick={() => handleSelectDocument(document)}
+											className={`mobile-doc-btn ${
+												selectedDocument?.id === document.id ? "active" : ""
+											}`}
+											title={document.title}
+										>
+											<span className="doc-btn-title">{document.title}</span>
+										</button>
+									</li>
+								))}
+							</ul>
+						</div>
+					)}
+				</div>
 			</header>
+
+			{isMobileMenuOpen && (
+				<div
+					className="mobile-menu-backdrop"
+					aria-hidden="true"
+					onClick={() => setIsMobileMenuOpen(false)}
+				/>
+			)}
 
 			<div className="workspace">
 				<aside className="sidebar">
@@ -614,16 +729,7 @@ function App() {
 						{documents.map((document) => (
 							<li key={document.id}>
 								<button
-									onClick={() => {
-										setSelectedDocument(document);
-
-										localStorage.setItem(
-											"selectedDocumentId",
-											String(document.id)
-										);
-
-										socket.emit("joinDocument", document.id);
-									}}
+									onClick={() => handleSelectDocument(document)}
 									className="doc-btn"
 									title={document.title}
 								>
@@ -646,9 +752,9 @@ function App() {
 										className="doc-name"
 									/>
 									<p className="status">
-										{saveStatuses[selectedDocument.id] || "Saved"}
+										{activeStatus}
 									</p>
-									{saveStatuses[selectedDocument.id] ===
+									{activeStatus ===
 										"Save failed — draft preserved" && (
 											<button
 												onClick={() => {
@@ -664,7 +770,7 @@ function App() {
 										)}
 								</div>
 								<button onClick={handleDelete} className="del-doc-btn">
-									<svg xmlns="http://www.w3.org/2000/svg" height={20} width={17.5} viewBox="0 0 448 512"><path fill="rgb(224, 6, 6)" d="M136.7 5.9L128 32 32 32C14.3 32 0 46.3 0 64S14.3 96 32 96l384 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-96 0-8.7-26.1C306.9-7.2 294.7-16 280.9-16L167.1-16c-13.8 0-26 8.8-30.4 21.9zM416 144L32 144 53.1 467.1C54.7 492.4 75.7 512 101 512L347 512c25.3 0 46.3-19.6 47.9-44.9L416 144z" /></svg>
+									<TrashIcon />
 								</button>
 							</div>
 
@@ -852,8 +958,35 @@ function App() {
 								className="editor-content"
 							/>
 							<div className="document-stats">
-								<span>{wordCount} words</span>
-								<span>{characterCount} characters</span>
+								<div className="mobile-doc-meta">
+									<span className="mobile-status">{activeStatus}</span>
+									{activeStatus === "Save failed — draft preserved" && (
+										<button
+											type="button"
+											onClick={() => {
+												const documentId = selectedDocument.id;
+												const draft = documentContents[documentId];
+												handleRetrySave(documentId, draft);
+											}}
+											className="mobile-retry-btn"
+										>
+											Retry
+										</button>
+									)}
+									<button
+										type="button"
+										onClick={handleDelete}
+										className="mobile-del-btn"
+										title="Delete document"
+										aria-label="Delete document"
+									>
+										<TrashIcon size={15} />
+									</button>
+								</div>
+								<div className="stats-counts">
+									<span>{wordCount} words</span>
+									<span>{characterCount} characters</span>
+								</div>
 							</div>
 						</>
 					) : (

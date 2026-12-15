@@ -27,6 +27,7 @@ body {
 
 .app {
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -46,6 +47,12 @@ header {
   font-family: "League Gothic", sans-serif;
   font-size: 5rem;
   font-weight: 500;
+}
+
+.mobile-header-controls,
+.mobile-menu-backdrop,
+.mobile-doc-meta {
+  display: none;
 }
 
 .workspace {
@@ -461,6 +468,12 @@ textarea:focus {
   color: #777064;
 }
 
+.stats-counts {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
 .document-stats span {
   white-space: nowrap;
 }
@@ -488,40 +501,182 @@ textarea:focus {
 }
 
 @media (max-width: 650px) {
+  header {
+    height: 62px;
+    padding: 0 12px;
+    justify-content: space-between;
+    gap: 10px;
+    position: relative;
+    z-index: 50;
+    background: var(--bg-color);
+  }
+
+  .title {
+    font-size: 2.75rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .mobile-header-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    min-width: 0;
+  }
+
+  .mobile-doc-title-input,
+  .mobile-doc-title-placeholder {
+    width: clamp(145px, 46vw, 230px);
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #9E9383;
+    background: #EDE3D3;
+    color: var(--font-color);
+    font-family: "Syne", sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .mobile-doc-title-input:focus {
+    outline: none;
+    border-color: var(--font-color);
+    background: #F5EFE6;
+  }
+
+  .mobile-doc-title-placeholder {
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #5C554B;
+  }
+
+  .mobile-menu-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid #9E9383;
+    background: #EDE3D3;
+    color: var(--font-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .mobile-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 42px;
+    max-height: 60vh;
+    overflow-y: auto;
+    border: 1px solid #9E9383;
+    background: #EDE3D3;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+    z-index: 60;
+  }
+
+  .mobile-new-doc-btn {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    border: none;
+    border-bottom: 1px solid #9E9383;
+    background: var(--font-color);
+    color: var(--bg-color);
+    font-family: "Syne", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mobile-docs-list {
+    list-style: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mobile-doc-btn {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: none;
+    border-bottom: 1px solid #C8BDAE;
+    background: #EDE3D3;
+    color: var(--font-color);
+    font-family: "Syne", sans-serif;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mobile-docs-list li:last-child .mobile-doc-btn {
+    border-bottom: none;
+  }
+
+  .mobile-doc-btn.active {
+    background: var(--color);
+    font-weight: 600;
+  }
+
+  .mobile-doc-btn .doc-btn-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(239, 231, 218, 0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
   .conflict-versions {
     grid-template-columns: 1fr;
   }
 
   .workspace aside {
-    width: 25%;
+    display: none;
   }
 
   .workspace main {
-    width: 75%;
-    padding: 15px 12px 0;
-    gap: 14px;
-  }
-
-  .doc-bar .name-and-status {
+    width: 100%;
+    padding: 12px 12px 0;
     gap: 10px;
-    flex-wrap: wrap;
   }
 
-  .doc-name {
-    width: 150px;
-    font-size: 20px;
+  main .doc-bar {
+    display: none;
   }
 
   .toolbar {
-    gap: 3px;
-    padding: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 4px;
+    padding: 6px 8px;
   }
 
   .toolbar-btn {
+    flex-shrink: 0;
     min-width: 30px;
     min-height: 30px;
     font-size: 12px;
-    padding: 0 6px;
+    padding: 0 7px;
   }
 
   .toolbar-divider {
@@ -531,10 +686,54 @@ textarea:focus {
   .editor-content .tiptap {
     padding: 16px;
     font-size: 14px;
+    line-height: 1.7;
   }
 
   .document-stats {
-    gap: 12px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 8px 2px 10px;
+    font-size: 10.5px;
+  }
+
+  .mobile-doc-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobile-status {
+    padding: 2px 6px;
+    border: 1px solid #9E9383;
+    color: #4D473F;
+  }
+
+  .mobile-retry-btn {
+    padding: 2px 6px;
+    border: 1px solid #171717;
+    background: transparent;
+    color: #171717;
+    font-family: "Syne", sans-serif;
     font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mobile-del-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+  }
+
+  .stats-counts {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
   }
 }

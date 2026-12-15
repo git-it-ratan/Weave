@@ -4,6 +4,8 @@
 
 Weave is a full-stack document management application designed to make writing and organizing documents simple and intuitive. It combines a rich-text editing experience with automatic saving, real-time synchronization, and version-based conflict detection.
 
+**[Live Demo](https://git-it-ratan.github.io/Weave/)**
+
 ## Features
 
 - **Document Management** — Create, rename, select, and delete documents.
@@ -21,17 +23,19 @@ Weave is a full-stack document management application designed to make writing a
 | Frontend | React 19, Vite 8 |
 | Rich Text Editor | Tiptap 3 |
 | Backend | Node.js, Express 5 |
-| Database | PostgreSQL |
+| Database | PostgreSQL (Neon) |
 | Real-Time Communication | Socket.IO |
 | Styling | CSS |
+| Frontend Hosting | GitHub Pages |
+| Backend Hosting | Render |
 
 ## Architecture
 
 Weave uses a client-server architecture:
 
-- **Frontend:** React handles the interface and rich-text editing experience.
-- **Backend:** Express provides REST API endpoints for document operations.
-- **Database:** PostgreSQL stores documents and their version information.
+- **Frontend:** React handles the interface and rich-text editing experience. It is hosted on GitHub Pages.
+- **Backend:** Express provides REST API endpoints for document operations and is hosted on Render.
+- **Database:** PostgreSQL, hosted on Neon, stores documents and their version information.
 - **Real-Time Layer:** Socket.IO handles communication between connected clients.
 
 ## Getting Started
@@ -87,6 +91,7 @@ DB_HOST=localhost
 DB_NAME=weave_db
 DB_PASSWORD=your_postgresql_password
 DB_PORT=5432
+DB_SSL=false
 ```
 
 Replace the database password with your local PostgreSQL password.
@@ -106,6 +111,17 @@ Open another terminal from the project root:
 ```bash
 cd client
 npm install
+```
+
+Create a `.env` file inside the `client` directory:
+
+```env
+VITE_API_URL=http://localhost:5000
+```
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
 
@@ -117,25 +133,34 @@ Open the Vite development URL, usually:
 
 ```text
 Weave/
+├── .github/
+│   └── workflows/
+│       └── deploy.yml
 ├── client/
 │   ├── src/
 │   ├── public/
 │   └── package.json
-│
 ├── server/
 │   ├── server.js
 │   ├── .env
 │   └── package.json
-│
 ├── .gitignore
 └── README.md
 ```
 
+## Deployment
+
+Weave is deployed using the following services:
+
+- **GitHub Pages:** Hosts the React frontend.
+- **Render:** Hosts the Express backend and Socket.IO server.
+- **Neon:** Provides the hosted PostgreSQL database.
+
+The frontend is automatically built and deployed through GitHub Actions whenever changes are pushed to the `main` branch.
+
 ## Project Status
 
-Weave is actively being developed. Core document management, rich-text editing, automatic saving, real-time synchronization, and conflict recovery are implemented.
-
-Production deployment is planned.
+Weave is deployed and its core features are implemented, including document management, rich-text editing, automatic saving, real-time synchronization, and version-based conflict recovery.
 
 ## Author
 
