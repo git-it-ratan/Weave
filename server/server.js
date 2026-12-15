@@ -13,7 +13,7 @@ const http = require("http");
 app.use(cors({
     origin: [
         "http://localhost:5173",
-        "https://YOUR-VERCEL-URL.vercel.app"
+        "https://git-it-ratan.github.io"
     ]
 }));
 app.use(express.json());
@@ -179,7 +179,7 @@ const io = new Server(server, {
     cors: {
         origin: [
             "http://localhost:5173",
-            "https://YOUR-VERCEL-URL.vercel.app"
+            "https://git-it-ratan.github.io"
         ]
     }
 });
