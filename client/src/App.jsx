@@ -8,8 +8,9 @@ import Underline from "@tiptap/extension-underline";
 import { CharacterCount } from "@tiptap/extensions";
 import { useEditorState } from "@tiptap/react";
 
-const socket = io("http://localhost:5000");
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+const socket = io(API_URL);
 function ToolbarButton({ editor, onClick, active, title, children }) {
 	return (
 		<button
@@ -137,7 +138,7 @@ function App() {
 
 
 	useEffect(() => {
-		fetch("http://localhost:5000/api/documents")
+		fetch(`${API_URL}/api/documents`)
 			.then((response) => {
 				if (!response.ok) {
 					throw new Error("Failed to fetch documents");
@@ -193,7 +194,7 @@ function App() {
 	async function handleConflict(documentId, localContent) {
 		try {
 			const response = await fetch(
-				"http://localhost:5000/api/documents"
+				`${API_URL}/api/documents`
 			);
 
 			if (!response.ok) {
@@ -256,7 +257,7 @@ function App() {
 
 			if (refreshVersion || version == null) {
 				const documentsResponse = await fetch(
-					"http://localhost:5000/api/documents"
+					`${API_URL}/api/documents`
 				);
 
 				if (!documentsResponse.ok) {
@@ -276,7 +277,7 @@ function App() {
 			}
 
 			const response = await fetch(
-				`http://localhost:5000/api/documents/${documentId}`,
+				`${API_URL}/api/documents/${documentId}`,
 				{
 					method: "PUT",
 					headers: {
@@ -503,7 +504,7 @@ function App() {
 		titleTimeout.current[documentId] = setTimeout(async () => {
 			try {
 				const response = await fetch(
-					`http://localhost:5000/api/documents/${documentId}/title`,
+					`${API_URL}/api/documents/${documentId}/title`,
 					{
 						method: "PATCH",
 						headers: {
@@ -529,7 +530,7 @@ function App() {
 
 	async function handleNewDocument() {
 		try {
-			const response = await fetch("http://localhost:5000/api/documents", {
+			const response = await fetch(`${API_URL}/api/documents`, {
 				method: "POST"
 			});
 			const newDocument = await response.json();
@@ -550,7 +551,7 @@ function App() {
 		clearTimeout(titleTimeout.current);
 		try {
 			const response = await fetch(
-				`http://localhost:5000/api/documents/${selectedDocument.id}`,
+				`${API_URL}/api/documents/${selectedDocument.id}`,
 				{
 					method: "DELETE"
 				}
